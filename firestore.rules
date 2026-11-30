@@ -30,6 +30,18 @@ service cloud.firestore {
     function isNumber(x) { return x is number; }
     function isMap(x) { return x is map; }
 
+    // Basic validation before storing a vote. Exact multi-choice membership
+    // is checked by onVoteCreated against the active question's list of maps.
+    function validVote(v, live) {
+      return v.keys().hasAll(['clientId', 'createdAt', 'mode', 'value'])
+        && v.createdAt == request.time
+        && v.mode == live.mode
+        && ( (v.mode == 'multi' && v.value is string && v.value.size() > 0)
+          || (v.mode == 'likert' && v.value is number && v.value >= 0 && v.value <= 10)
+          || (v.mode == 'open' && v.value is string && v.value.size() > 0 && v.value.size() <= 1000)
+          || (v.mode == 'wordcloud' && v.value is string && v.value.size() > 0 && v.value.size() <= 200));
+    }
+
     // --- Public: join routing (read only) ---
     match /joinCodes/{joinCode} {
       allow get: if isValidJoinCode(joinCode);
@@ -109,9 +121,8 @@ service cloud.firestore {
             && isMap(request.resource.data)
             && request.resource.data.keys().hasOnly(['clientId', 'createdAt', 'mode', 'value'])
             && request.resource.data.clientId == clientId
-            && isString(request.resource.data.mode)
-            // createdAt skal settes av serverTimestamp fra klient (tillates som timestamp)
-            ;
+            && validVote(request.resource.data,
+              get(/databases/$(database)/documents/sessions/$(sessionId)/state/live).data);
 
           allow update, delete: if false;
         }

@@ -23,37 +23,28 @@ function wordsFromText(text) {
   return t.split(" ").filter(w => w.length >= 2).slice(0, 50);
 }
 
-async function resolveModeFallback(sessionId, roundId) {
-  // Fallback kun dersom vote mangler mode:
-  // les state/live, men bare stol på det hvis roundId matcher.
-  const liveRef = db.collection("sessions").doc(sessionId).collection("state").doc("live");
-  const liveSnap = await liveRef.get();
-  if (!liveSnap.exists) return null;
-  const live = liveSnap.data() || {};
-  if (live.roundId !== roundId) return null;
-  if (!ALLOWED_MODES.has(live.mode)) return null;
-  return live.mode;
+// Validate against the current round, not the mode supplied by the client.
+function isValidVote(vote, state) {
+  const { mode, value } = vote;
+  if (!ALLOWED_MODES.has(mode) || mode !== state.mode) return false;
+  if (mode === "multi") {
+    return typeof value === "string" && value.length > 0 &&
+      Array.isArray(state.question?.choices) &&
+      state.question.choices.some(choice => choice && choice.id === value);
+  }
+  if (mode === "likert") {
+    return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 10;
+  }
+  return typeof value === "string" && value.trim().length > 0 &&
+    value.length <= (mode === "open" ? 1000 : 200);
 }
 
 exports.onVoteCreated = functions.firestore
   .document("sessions/{sessionId}/rounds/{roundId}/votes/{clientId}")
   .onCreate(async (snap, ctx) => {
     const { sessionId, roundId } = ctx.params;
-    const vote = snap.data() || {};
-    let mode = vote.mode;
-
-    if (!ALLOWED_MODES.has(mode)) {
-      mode = await resolveModeFallback(sessionId, roundId);
-    }
-    if (!ALLOWED_MODES.has(mode)) {
-      // Hvis vi ikke kan fastslå mode trygt -> ikke aggreger (for å unngå feil data)
-      return null;
-    }
-
-    const value = vote.value;
-
-const roundRef = db.collection("sessions").doc(sessionId).collection("rounds").doc(roundId);
-const aggRef = roundRef.collection("agg").doc("live"); // ✅ riktig path
+    const roundRef = db.collection("sessions").doc(sessionId).collection("rounds").doc(roundId);
+    const aggRef = roundRef.collection("agg").doc("live");
 
     await db.runTransaction(async (tx) => {
       const sessionRef = roundRef.parent.parent;
@@ -62,6 +53,9 @@ const aggRef = roundRef.collection("agg").doc("live"); // ✅ riktig path
       const currentVote = await tx.get(snap.ref);
       if (!session.exists || session.data().status !== "active" || !state.exists ||
           state.data().roundId !== roundId || !currentVote.exists || currentVote.data().processed === true) return;
+      const vote = currentVote.data();
+      if (!isValidVote(vote, state.data())) return;
+      const { mode, value } = vote;
       const aggSnap = await tx.get(aggRef);
       const prev = aggSnap.exists ? (aggSnap.data() || {}) : {};
 
@@ -73,16 +67,16 @@ const aggRef = roundRef.collection("agg").doc("live"); // ✅ riktig path
 
       if (mode === "multi") {
         const counts = (prev.counts && typeof prev.counts === "object") ? { ...prev.counts } : {};
-        const key = String(value);
-        counts[key] = (typeof counts[key] === "number" ? counts[key] : 0) + 1;
-        next.counts = counts;
+        const key = value;
+        const previous = Object.hasOwn(counts, key) ? counts[key] : 0;
+        next.counts = { ...counts, [key]: (typeof previous === "number" ? previous : 0) + 1 };
       }
 
       if (mode === "likert") {
-        const num = Number(value);
+        const num = value;
         const sumPrev = typeof prev.sum === "number" ? prev.sum : 0;
         const countPrev = typeof prev.count === "number" ? prev.count : 0;
-        next.sum = sumPrev + (Number.isFinite(num) ? num : 0);
+        next.sum = sumPrev + num;
         next.count = countPrev + 1;
       }
 
