@@ -348,7 +348,6 @@
 
         <div class="mt20 btnRow">
           <button class="btn" id="setQuestionBtn">Oppdater spørsmål</button>
-          <button class="btn" id="startQuestionBtn">Start ny runde</button>
         </div>
 
         <div class="mt20 btnRow">
@@ -381,38 +380,12 @@
             question.choices = parseChoices(rawChoices);
           }
 
-          await App.setQuestionLease(activeSessionId, m, question);
-          setStatus("Spørsmål oppdatert.", "ok");
+          await App.startQuestionLease(activeSessionId, m, question);
+          setStatus("Spørsmål oppdatert – ny runde startet.", "ok");
         } catch (err) {
           const msg = (err && err.message) ? err.message : String(err);
           setError(msg);
           setStatus("Kunne ikke oppdatere spørsmål.", "err");
-          console.error(err);
-        }
-      });
-
-      document.getElementById("startQuestionBtn").addEventListener("click", async () => {
-        try {
-          setError("");
-          setStatus("", "info");
-
-          const m = modeSel.value;
-          const text = (document.getElementById("qText").value || "").trim();
-
-          let question = {};
-          if (text) question.text = text;
-
-          if (m === "multi") {
-            const rawChoices = document.getElementById("multiChoices").value;
-            question.choices = parseChoices(rawChoices);
-          }
-
-          const res = await App.startQuestionLease(activeSessionId, m, question);
-          setStatus("Startet ny runde: " + res.roundId, "ok");
-        } catch (err) {
-          const msg = (err && err.message) ? err.message : String(err);
-          setError(msg);
-          setStatus("Start feilet.", "err");
           console.error(err);
         }
       });
