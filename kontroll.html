@@ -85,6 +85,7 @@
     let leaseTicker = null;
 
     let lastState = null;
+    let toggleBusy = false;
 
     function escapeHtml(s) {
       return String(s)
@@ -347,13 +348,11 @@
         </div>
 
         <div class="mt20 btnRow">
-          <button class="btn" id="setQuestionBtn">Oppdater spørsmål</button>
+          <button class="btn" id="setQuestionBtn">Start avstemning</button>
         </div>
 
         <div class="mt20 btnRow">
-          <button class="btn" id="collectBtn">Collect</button>
-          <button class="btn" id="resultsBtn">Results</button>
-          <button class="btn" id="resetBtn">Reset</button>
+          <button class="btn" id="toggleResultsBtn" ${!lastState || toggleBusy ? "disabled" : ""}>${status === "results" ? "Skjul resultater" : "Vis resultater"}</button>
           <button class="btn" id="endSessionBtn">End session</button>
         </div>
 
@@ -390,47 +389,7 @@
         }
       });
 
-      document.getElementById("collectBtn").addEventListener("click", async () => {
-        try {
-          setError("");
-          setStatus("", "info");
-          await App.setLiveStatusLease(activeSessionId, "collect");
-          setStatus("Status satt til collect.", "ok");
-        } catch (err) {
-          const msg = (err && err.message) ? err.message : String(err);
-          setError(msg);
-          setStatus("Collect feilet.", "err");
-          console.error(err);
-        }
-      });
-
-      document.getElementById("resultsBtn").addEventListener("click", async () => {
-        try {
-          setError("");
-          setStatus("", "info");
-          await App.setLiveStatusLease(activeSessionId, "results");
-          setStatus("Status satt til results.", "ok");
-        } catch (err) {
-          const msg = (err && err.message) ? err.message : String(err);
-          setError(msg);
-          setStatus("Results feilet.", "err");
-          console.error(err);
-        }
-      });
-
-      document.getElementById("resetBtn").addEventListener("click", async () => {
-        try {
-          setError("");
-          setStatus("", "info");
-          const res = await App.resetRoundLease(activeSessionId);
-          setStatus("Ny roundId: " + res.roundId, "ok");
-        } catch (err) {
-          const msg = (err && err.message) ? err.message : String(err);
-          setError(msg);
-          setStatus("Reset feilet.", "err");
-          console.error(err);
-        }
-      });
+      document.getElementById("toggleResultsBtn").addEventListener("click", toggleResultsShortcut);
 
       document.getElementById("endSessionBtn").addEventListener("click", async () => {
         try {
@@ -493,19 +452,35 @@
     }
 
     async function toggleResultsShortcut() {
-      if (!activeSessionId || !lastState) return;
+      if (!teacherAllowed || !activeSessionId || !lastState || toggleBusy) return;
 
-      const current = lastState.status || "collect";
-      const next = current === "results" ? "collect" : "results";
+      const sessionId = activeSessionId;
+      const generation = accessGeneration;
+      const stateBefore = lastState;
+      const next = stateBefore.status === "results" ? "collect" : "results";
+      toggleBusy = true;
+      const button = document.getElementById("toggleResultsBtn");
+      if (button) button.disabled = true;
 
       try {
         setError("");
-        await App.setLiveStatusLease(activeSessionId, next);
+        await App.setLiveStatusLease(sessionId, next);
+        if (!teacherAllowed || generation !== accessGeneration || activeSessionId !== sessionId) return;
+        // Use the committed status until the live-state listener catches up.
+        if (lastState === stateBefore) lastState = { ...lastState, status: next };
         setStatus(next === "results" ? "Resultater vises." : "Resultater skjules.", "ok");
       } catch (err) {
+        if (generation !== accessGeneration || activeSessionId !== sessionId) return;
         const msg = err && err.message ? err.message : String(err);
         setError(msg);
-        setStatus("Shortcut feilet.", "err");
+        setStatus("Kunne ikke endre resultatvisningen.", "err");
+      } finally {
+        toggleBusy = false;
+        const currentButton = document.getElementById("toggleResultsBtn");
+        if (currentButton) {
+          currentButton.disabled = !teacherAllowed || !activeSessionId || !lastState;
+          currentButton.textContent = lastState && lastState.status === "results" ? "Skjul resultater" : "Vis resultater";
+        }
       }
     }
 
@@ -535,13 +510,13 @@
 
       if (ev.code === "Space") {
         ev.preventDefault();
-        await toggleResultsShortcut();
+        if (!ev.repeat) await toggleResultsShortcut();
         return;
       }
 
       if (ev.key === "n" || ev.key === "N") {
         ev.preventDefault();
-        await newRoundShortcut();
+        if (!ev.repeat) await newRoundShortcut();
       }
     });
 
