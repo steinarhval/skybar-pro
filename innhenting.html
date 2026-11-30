@@ -54,6 +54,7 @@
     let lastReconnectAt = 0;
     let isSubmitting = false;
 
+    let wordcloudDraft = ["", "", ""];
     let selectedValue = null;
     let pressedValue = null;
     let hasSeenFirstRound = false;
@@ -267,21 +268,33 @@
       const disabledAttr = isLocked ? "disabled" : "";
 
       voteBox.innerHTML = `
-        <strong>Skriv ett ord eller en kort frase</strong><br>
-        <div class="mt20">
-          <input id="wcInput" class="inputWide" type="text" maxlength="200" placeholder="Ett ord eller kort frase" ${disabledAttr} />
-          <button id="wcSend" class="btn" ${disabledAttr}>Send svar</button>
-        </div>
+        <strong>Skriv inntil tre ord</strong>
+        <div>Minst ett felt må fylles ut. Ett ord per felt.</div>
+        ${[1, 2, 3].map(n => `
+          <div class="mt20">
+            <label for="wcInput${n}">Ord ${n}</label><br>
+            <input id="wcInput${n}" class="inputWide" type="text" maxlength="60" placeholder="Ord ${n}" ${disabledAttr} />
+          </div>`).join("")}
+        <div class="mt20"><button id="wcSend" class="btn" ${disabledAttr}>Send svar</button></div>
       `;
 
+      const fields = [1, 2, 3].map(n => document.getElementById(`wcInput${n}`));
+      fields.forEach((field, i) => {
+        field.value = wordcloudDraft[i];
+        field.addEventListener("input", () => { wordcloudDraft[i] = field.value; });
+      });
       if (!isLocked) {
         document.getElementById("wcSend").addEventListener("click", () => {
-          const t = (document.getElementById("wcInput").value || "").trim();
-          if (!t) {
-            setMsg('<strong>Mangler svar.</strong><br><span class="mono">Skriv noe før du sender.</span>');
+          const words = fields.map(field => field.value.trim()).filter(Boolean);
+          if (!words.length) {
+            setMsg('<strong>Mangler svar.</strong><br>Skriv minst ett ord før du sender.');
             return;
           }
-          submitVote("wordcloud", t);
+          if (!words.every(w => w.length <= 60 && /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(w))) {
+            setMsg('<strong>Bruk ett ord per felt.</strong><br>Bokstaver, tall og bindestrek er tillatt (maks 60 tegn).');
+            return;
+          }
+          submitVote("wordcloud", words);
         });
       }
     }
@@ -458,6 +471,7 @@
 
           if (newRoundId !== currentRoundId) {
             currentRoundId = newRoundId;
+            wordcloudDraft = ["", "", ""];
             selectedValue = null;
             pressedValue = null;
 

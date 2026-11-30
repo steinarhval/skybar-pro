@@ -30,6 +30,18 @@ service cloud.firestore {
     function isNumber(x) { return x is number; }
     function isMap(x) { return x is map; }
 
+    function validCloudWord(w) {
+      return w is string && w.size() <= 60
+        && w.matches('^[\\p{L}\\p{N}]+(-[\\p{L}\\p{N}]+)*$');
+    }
+
+    function validCloudWords(words) {
+      return words is list && words.size() >= 1 && words.size() <= 3
+        && validCloudWord(words[0])
+        && (words.size() < 2 || validCloudWord(words[1]))
+        && (words.size() < 3 || validCloudWord(words[2]));
+    }
+
     // Basic validation before storing a vote. Exact multi-choice membership
     // is checked by onVoteCreated against the active question's list of maps.
     function validVote(v, live) {
@@ -39,7 +51,7 @@ service cloud.firestore {
         && ( (v.mode == 'multi' && v.value is string && v.value.size() > 0)
           || (v.mode == 'likert' && v.value is number && v.value >= 0 && v.value <= 10)
           || (v.mode == 'open' && v.value is string && v.value.size() > 0 && v.value.size() <= 1000)
-          || (v.mode == 'wordcloud' && v.value is string && v.value.size() > 0 && v.value.size() <= 200));
+          || (v.mode == 'wordcloud' && validCloudWords(v.value)));
     }
 
     // --- Public: join routing (read only) ---

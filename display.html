@@ -393,6 +393,14 @@
         return;
       }
 
+      // All non-multi modes share the same explicit reveal gate.
+      if (state.status !== "results") {
+        const n = agg && typeof agg.n === "number" ? agg.n : 0;
+        resultBox.innerHTML = `<div><strong>n:</strong> <span class="mono">${n}</span></div>
+          <div class="mt20">Resultatene er skjult.</div>`;
+        return;
+      }
+
       if (mode === "likert") {
         renderLikert(state, agg);
         return;

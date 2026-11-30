@@ -444,7 +444,7 @@
     setQuestionLease: async function (sessionId, mode, question) {
       assertAllowedMode(mode);
       const q = normalizeQuestionForMode(mode, question);
-      await this.writeLiveStateWithLease(sessionId, { mode, question: q });
+      await this.writeLiveStateWithLease(sessionId, { mode, question: q, status: "collect" });
       return { mode };
     },
 

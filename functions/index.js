@@ -8,19 +8,15 @@ const db = admin.firestore();
 
 const ALLOWED_MODES = new Set(["multi", "likert", "open", "wordcloud"]);
 
-function normalizeWord(s) {
-  return (s || "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+// A wordcloud response contains 1–3 individually entered words.
+function validCloudWords(value) {
+  return Array.isArray(value) && value.length >= 1 && value.length <= 3 &&
+    value.every(w => typeof w === "string" && w.length <= 60 &&
+      /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(w));
 }
 
-function wordsFromText(text) {
-  const t = normalizeWord(text);
-  if (!t) return [];
-  // enkel tokenisering, maks 50 tokens for å unngå ekstrem-input
-  return t.split(" ").filter(w => w.length >= 2).slice(0, 50);
+function cloudWords(value) {
+  return [...new Set(value.map(w => w.toLowerCase()))];
 }
 
 // Validate against the current round, not the mode supplied by the client.
@@ -35,8 +31,8 @@ function isValidVote(vote, state) {
   if (mode === "likert") {
     return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 10;
   }
-  return typeof value === "string" && value.trim().length > 0 &&
-    value.length <= (mode === "open" ? 1000 : 200);
+  if (mode === "wordcloud") return validCloudWords(value);
+  return typeof value === "string" && value.trim().length > 0 && value.length <= 1000;
 }
 
 exports.onVoteCreated = functions.firestore
@@ -89,9 +85,10 @@ exports.onVoteCreated = functions.firestore
 
       if (mode === "wordcloud") {
         const freq = (prev.freq && typeof prev.freq === "object") ? { ...prev.freq } : {};
-        const words = wordsFromText(String(value || ""));
+        const words = cloudWords(value);
         for (const w of words) {
-          freq[w] = (typeof freq[w] === "number" ? freq[w] : 0) + 1;
+          const previous = Object.hasOwn(freq, w) ? freq[w] : 0;
+          Object.defineProperty(freq, w, { value: (typeof previous === "number" ? previous : 0) + 1, enumerable: true, writable: true, configurable: true });
         }
         next.freq = freq;
       }
