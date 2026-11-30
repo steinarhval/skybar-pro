@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Forhåndsvisning</title><link rel="stylesheet" href="app.css"></head>
+<body class="innhenting-page preview-page"><div id="questionBox">Skriv et spørsmål</div><div id="voteBox"></div>
+<script src="participant-ui.js"></script><script>
+window.addEventListener("message", event => {
+  if (event.origin !== location.origin || event.source !== parent || event.data?.type !== "stemmelokalet-preview") return;
+  const {mode, question} = event.data;
+  document.getElementById("questionBox").innerHTML = ParticipantUI.question(question);
+  const box = document.getElementById("voteBox");
+  box.innerHTML = mode === "multi" ? ParticipantUI.multi(question.choices || []) : ["likert","open","wordcloud"].includes(mode) ? ParticipantUI[mode]() : "";
+});
+</script></body></html>

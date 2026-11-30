@@ -7,38 +7,63 @@
   <link rel="stylesheet" href="app.css" />
 </head>
 
-<body>
-  <h1>Stemmelokalet – Kontrollpanel</h1>
-
-  <div id="topActionsBox" class="mt20">
-    <strong>Innlogging og tilgang</strong><br><br>
-    <div id="accountInfo" aria-live="polite">Kontrollerer innlogging …</div>
-    <br>
-    <div class="btnRow">
-      <button id="loginBtn">Logg inn med Google</button>
-      <button id="logoutBtn" hidden>Logg ut</button>
-      <button id="switchBtn" hidden>Bytt Google-konto</button>
-      <button id="retryAccessBtn" hidden>Kontroller tilgang på nytt</button>
+<body class="control-page">
+  <header class="control-header" id="topActionsBox">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 17v-5h3v5M11 17V8h3v9M17 17V4h3v13"/></svg></span><div><h1>Stemmelokalet</h1><p>Et verktøy for interaktiv undervisning</p></div></div>
+    <div class="account-area"><div id="accountInfo" aria-live="polite">Kontrollerer innlogging …</div>
+      <div class="header-actions">
+        <button id="loginBtn">Logg inn med Google</button>
+        <span id="sessionActions" hidden><button id="startSessionBtn" class="session-button" disabled>Start ny økt</button></span>
+        <button id="switchBtn" hidden>Bytt konto</button><button id="logoutBtn" hidden>Logg ut</button>
+        <button id="retryAccessBtn" hidden>Kontroller tilgang på nytt</button>
+      </div>
     </div>
-    <div id="sessionActions" class="btnRow" hidden>
-      <button id="startSessionBtn" disabled>Start ny session</button>
-      <button id="openDisplayBtn" disabled>Åpne plenum</button>
-      <button id="openCollectBtn" disabled>Åpne deltakerlenke</button>
-      <button id="copyJoinCodeBtn" disabled>Kopier joincode</button>
+  </header>
+  <div class="feedback-slot" aria-live="polite"><div id="statusBox"></div><div id="errorBox" role="alert"></div></div>
+  <main id="dashboard" hidden>
+    <div class="control-grid">
+      <section class="panel session-panel" aria-labelledby="sessionHeading">
+        <h2 id="sessionHeading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M15 15h3v3h3v3h-6z"/></svg>Aktiv økt</h2>
+        <div class="session-status" id="sessionStatus">Ingen aktiv økt</div>
+        <p class="small muted">Tilkoblede deltakere: ikke tilgjengelig ennå</p>
+        <label>Deltakerkode</label><button id="copyJoinCodeBtn" class="join-code" title="Kopier deltakerkode" disabled>—</button>
+        <div id="controlQr" class="control-qr" aria-label="QR-kode for deltakere">Ingen QR-kode</div>
+        <div class="action-stack">
+          <button id="copyLinkBtn" disabled>Kopier deltakerlenke</button>
+          <button id="copyQrBtn" disabled>Kopier QR-kode</button>
+          <button id="downloadQrBtn" disabled>Last ned QR-kode</button>
+          <button id="openDisplayBtn" disabled>Åpne plenum</button>
+          <button id="openCollectBtn" disabled>Åpne deltakerside</button>
+        </div>
+      </section>
+      <section class="panel question-panel" id="controlsBox" aria-labelledby="questionHeading">
+        <h2 id="questionHeading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16 13-13 4 4L8 20l-5 1zM14 6l4 4"/></svg>Spørsmål</h2>
+        <fieldset id="editorFields" disabled>
+          <legend class="sr-only">Rediger avstemning</legend>
+          <label>Spørsmålstype</label>
+          <div class="segments" id="modeTabs" role="group" aria-label="Spørsmålstype">
+            <button type="button" data-mode="multi" aria-pressed="true">Flervalg</button><button type="button" data-mode="likert" aria-pressed="false">Skala</button><button type="button" data-mode="open" aria-pressed="false">Fritekst</button><button type="button" data-mode="wordcloud" aria-pressed="false">Ordsky</button>
+          </div>
+          <label for="qText">Skriv spørsmål</label><textarea id="qText" class="inputArea" rows="3" placeholder="Skriv spørsmålet her …"></textarea>
+          <div id="multiBox"><label>Svaralternativer</label><div id="choiceEditor" class="choice-editor"></div><button id="addChoiceBtn" type="button">+ Legg til alternativ</button></div>
+          <p id="modeHint" class="small muted"></p>
+          <button id="setQuestionBtn" class="primary-action">Start avstemning</button>
+        </fieldset>
+        <p class="shortcut-note">Mellomrom = vis/skjul resultater · N = ny runde</p>
+      </section>
+      <section class="panel poll-panel" aria-labelledby="pollHeading">
+        <h2 id="pollHeading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 17V9M12 17V4M18 17v-6"/></svg>Pågående avstemning</h2>
+        <div class="response-count" id="responseCount" aria-live="polite">—</div><p>Registrerte svar</p>
+        <div class="result-status" id="resultStatus">Ingen aktiv avstemning</div>
+        <button id="toggleResultsBtn" disabled>Vis resultater</button>
+        <div class="current-question"><span class="small muted">Aktivt spørsmål</span><p id="liveQuestion"></p></div>
+      </section>
     </div>
-  </div>
-
-  <div id="statusBox" class="mt20" aria-live="polite"></div>
-  <div id="errorBox" class="mt20"></div>
-
-  <div id="controlsBox" class="mt20" hidden></div>
-
-  <details id="techDetails" class="mt20" hidden>
-    <summary><strong>Vis teknisk info</strong></summary>
-    <div id="sessionBox" class="mt20"></div>
-    <div id="leaseBox" class="mt20"></div>
-    <div id="userBox" class="mt20"></div>
-  </details>
+    <section class="panel preview-panel"><div class="panel-heading"><h2>Forhåndsvisning</h2><div class="segments preview-switch" role="group" aria-label="Visningsstørrelse"><button id="mobilePreview" aria-pressed="true">Mobil</button><button id="desktopPreview" aria-pressed="false">PC</button></div></div>
+      <div class="preview-stage"><div class="preview-description"><strong>Slik ser spørsmålet ut for deltakerne</strong><p>Oppdateres mens du skriver. Ingen svar registreres.</p></div><div class="preview-viewport"><iframe id="previewFrame" class="preview-frame mobile-preview" title="Forhåndsvisning av deltakersiden" src="preview.html" sandbox="allow-scripts allow-same-origin"></iframe></div></div>
+    </section>
+  </main>
+  <details id="techDetails" hidden><summary>Teknisk informasjon</summary><div id="sessionBox" class="mt20"></div><div id="leaseBox" class="mt20"></div><div id="userBox" class="mt20"></div><pre id="technicalState" class="pre"></pre></details>
 
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
@@ -48,7 +73,7 @@
   <script src="config.js"></script>
   <script src="app.js"></script>
 
-  <style>[hidden] { display: none !important; } #statusBox:empty, #errorBox:empty { display: none; }</style>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script>
     const loginBtn = document.getElementById("loginBtn");
     const startSessionBtn = document.getElementById("startSessionBtn");
@@ -61,8 +86,7 @@
     const leaseBox = document.getElementById("leaseBox");
     const statusBox = document.getElementById("statusBox");
     const errorBox = document.getElementById("errorBox");
-    const controlsBox = document.getElementById("controlsBox");
-
+    
     const logoutBtn = document.getElementById("logoutBtn");
     const switchBtn = document.getElementById("switchBtn");
     const retryAccessBtn = document.getElementById("retryAccessBtn");
@@ -115,22 +139,8 @@
         return;
       }
 
-      const label = kind === "err"
-        ? "Status (feil)"
-        : kind === "warn"
-          ? "Status (obs)"
-          : "Status";
-
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      const ss = String(now.getSeconds()).padStart(2, "0");
-
-      statusBox.innerHTML = `
-        <strong>${label}</strong><br>
-        <span class="mono">${hh}:${mm}:${ss}</span><br>
-        ${escapeHtml(msg)}
-      `;
+      statusBox.textContent = msg;
+      statusBox.classList.toggle("is-error", kind === "err");
 
       statusTimer = setTimeout(() => {
         statusBox.innerHTML = "";
@@ -192,41 +202,6 @@
       leaseBox.innerHTML = formatLease(state);
     }
 
-    function parseChoices(text) {
-      const lines = String(text || "")
-        .split("\n")
-        .map(x => x.trim())
-        .filter(Boolean);
-
-      const choices = [];
-      const seen = new Set();
-
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        const parts = line.split("|").map(x => x.trim()).filter(Boolean);
-
-        let id = "";
-        let label = "";
-
-        if (parts.length >= 2) {
-          id = parts[0];
-          label = parts.slice(1).join(" | ");
-        } else {
-          label = line;
-          id = line;
-        }
-
-        if (!id || !label) throw new Error("Ugyldig choice på linje " + (i + 1) + ".");
-        if (seen.has(id)) throw new Error("Duplisert choice-id: " + id);
-        seen.add(id);
-
-        choices.push({ id, label });
-      }
-
-      if (choices.length < 2) throw new Error("Multi krever minst 2 choices.");
-      return choices;
-    }
-
     function buildUrl(path, params) {
       const u = new URL(path, window.location.href);
       Object.entries(params || {}).forEach(([k, v]) => {
@@ -251,24 +226,55 @@
 
       const ta = document.createElement("textarea");
       ta.value = t;
-      ta.style.position = "fixed";
-      ta.style.left = "-9999px";
+      ta.className = "clipboard-fallback";
       document.body.appendChild(ta);
       ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
+      try { if (!document.execCommand("copy")) throw new Error("Kunne ikke kopiere tekst."); }
+      finally { ta.remove(); }
     }
 
+    const el = id => document.getElementById(id);
+    let qrCodeKey = undefined, aggRound = null, unsubscribeAgg = null, editorSession = null;
+    let editorMode = "multi", questionBusy = false, sessionLoading = false;
     function updateTopButtons() {
-      const canOpen = teacherAllowed && !!activeJoinCode;
-      startSessionBtn.disabled = !teacherAllowed || startBusy;
-
-      openDisplayBtn.disabled = !canOpen;
-      openCollectBtn.disabled = !canOpen;
-      copyJoinCodeBtn.disabled = !canOpen;
+      const canOpen = teacherAllowed && !!activeJoinCode && !startBusy;
+      startSessionBtn.disabled = !teacherAllowed || startBusy || sessionLoading || questionBusy || toggleBusy;
+      startSessionBtn.textContent = activeSessionId ? "Avslutt økt" : "Start ny økt";
+      startSessionBtn.classList.toggle("is-ending", !!activeSessionId);
+      for (const id of ["openDisplayBtn", "openCollectBtn", "copyJoinCodeBtn", "copyLinkBtn"]) el(id).disabled = !canOpen;
+      for (const id of ["copyQrBtn", "downloadQrBtn"]) el(id).disabled = !canOpen || !el("controlQr").querySelector("canvas");
+      el("editorFields").disabled = !teacherAllowed || !activeSessionId || !lastState || startBusy || questionBusy || toggleBusy;
+      el("toggleResultsBtn").disabled = !teacherAllowed || !activeSessionId || !lastState || !lastState.roundId || toggleBusy || startBusy || questionBusy;
+    }
+    function renderQr() {
+      const box = el("controlQr");
+      if (qrCodeKey === activeJoinCode) return;
+      qrCodeKey = activeJoinCode;
+      box.replaceChildren();
+      if (!activeJoinCode) { box.textContent = "Ingen QR-kode"; return; }
+      try { const size = parseInt(getComputedStyle(box).getPropertyValue("--qr-size"),10); new QRCode(box, { text: buildUrl("innhenting.html", {joinCode: activeJoinCode}), width: size, height: size, correctLevel: QRCode.CorrectLevel.M }); }
+      catch (e) { box.textContent = "QR-kode utilgjengelig"; qrCodeKey = null; }
+    }
+    function stopAgg() {
+      if (unsubscribeAgg) unsubscribeAgg();
+      unsubscribeAgg = null; aggRound = null; el("responseCount").textContent = "—";
+    }
+    function updateAgg() {
+      const round = lastState && lastState.roundId;
+      if (!round || !activeSessionId) { stopAgg(); return; }
+      if (aggRound === round) return;
+      stopAgg(); aggRound = round; const session = activeSessionId;
+      unsubscribeAgg = App.listenAgg(session, round, agg => {
+        if (!teacherAllowed || activeSessionId !== session || aggRound !== round) return;
+        el("responseCount").textContent = String(agg && typeof agg.n === "number" ? agg.n : 0);
+      }, () => { if (activeSessionId === session && aggRound === round) el("responseCount").textContent = "—"; });
     }
 
     function renderSessionBox() {
+      el("sessionStatus").textContent = activeSessionId ? "● Økt aktiv" : "Ingen aktiv økt";
+      el("sessionStatus").classList.toggle("is-active", !!activeSessionId);
+      copyJoinCodeBtn.textContent = activeJoinCode || "—";
+      renderQr();
       if (!activeSessionId) {
         sessionBox.innerHTML = `
           <strong>Aktiv session</strong><br>
@@ -298,129 +304,78 @@
       updateTopButtons();
     }
 
-    function renderControls() {
-      if (!activeSessionId) {
-        controlsBox.innerHTML = `
-          <strong>Styring</strong><br>
-          Start eller last en aktiv session først.
-        `;
-        return;
-      }
-
-      const status = lastState && lastState.status ? lastState.status : "(ukjent)";
-      const roundId = lastState && lastState.roundId ? lastState.roundId : "-";
-      const mode = lastState && lastState.mode ? lastState.mode : "";
-
-      const q = lastState && lastState.question ? lastState.question : null;
-      const qText = q && q.text ? String(q.text) : "";
-
-      const multiChoices = (mode === "multi" && q && Array.isArray(q.choices))
-        ? q.choices.map(c => `${c.id} | ${c.label}`).join("\n")
-        : "yes | ja\nno | nei";
-
-      controlsBox.innerHTML = `
-        <strong>Styring</strong><br>
-        Status: <span class="mono">${escapeHtml(status)}</span><br>
-        Mode: <span class="mono">${escapeHtml(mode || "-")}</span><br>
-        RoundId: <span class="mono">${escapeHtml(roundId)}</span><br><br>
-
-        <strong>Spørsmål</strong><br>
-
-        <div class="mt20">
-          <label for="modeSel">Mode</label><br>
-          <select id="modeSel" class="inputWide">
-            <option value="multi" ${mode === "multi" ? "selected" : ""}>multi</option>
-            <option value="likert" ${mode === "likert" ? "selected" : ""}>likert</option>
-            <option value="open" ${mode === "open" ? "selected" : ""}>open</option>
-            <option value="wordcloud" ${mode === "wordcloud" ? "selected" : ""}>wordcloud</option>
-          </select>
-        </div>
-
-        <div class="mt20">
-          <label for="qText">Spørsmålstekst (valgfri, men anbefalt)</label><br>
-          <textarea id="qText" class="inputArea" rows="3" placeholder="Skriv spørsmålet her...">${escapeHtml(qText)}</textarea>
-        </div>
-
-        <div class="mt20" id="multiBox">
-          <label for="multiChoices">Svaralternativer for multi</label><br>
-          <div><span class="mono">Én per linje: id | label</span></div><br>
-          <textarea id="multiChoices" class="inputArea" rows="6">${escapeHtml(multiChoices)}</textarea>
-        </div>
-
-        <div class="mt20 btnRow">
-          <button class="btn" id="setQuestionBtn">Start avstemning</button>
-        </div>
-
-        <div class="mt20 btnRow">
-          <button class="btn" id="toggleResultsBtn" ${!lastState || toggleBusy ? "disabled" : ""}>${status === "results" ? "Skjul resultater" : "Vis resultater"}</button>
-          <button class="btn" id="endSessionBtn">End session</button>
-        </div>
-
-        <div class="mt20">
-          Tips: <span class="mono">Space</span> = vis/skjul resultater, <span class="mono">N</span> = ny runde.
-        </div>
-      `;
-
-      const modeSel = document.getElementById("modeSel");
-
-      document.getElementById("setQuestionBtn").addEventListener("click", async () => {
-        try {
-          setError("");
-          setStatus("", "info");
-
-          const m = modeSel.value;
-          const text = (document.getElementById("qText").value || "").trim();
-
-          let question = {};
-          if (text) question.text = text;
-
-          if (m === "multi") {
-            const rawChoices = document.getElementById("multiChoices").value;
-            question.choices = parseChoices(rawChoices);
-          }
-
-          await App.startQuestionLease(activeSessionId, m, question);
-          setStatus("Spørsmål oppdatert – ny runde startet.", "ok");
-        } catch (err) {
-          const msg = (err && err.message) ? err.message : String(err);
-          setError(msg);
-          setStatus("Kunne ikke oppdatere spørsmål.", "err");
-          console.error(err);
-        }
-      });
-
-      document.getElementById("toggleResultsBtn").addEventListener("click", toggleResultsShortcut);
-
-      document.getElementById("endSessionBtn").addEventListener("click", async () => {
-        try {
-          setError("");
-          setStatus("", "info");
-
-          await App.endSession(activeSessionId);
-
-          activeSessionId = null;
-          activeJoinCode = null;
-          lastState = null;
-
-          if (unsubscribeState) unsubscribeState();
-          unsubscribeState = null;
-
-          renderSessionBox();
-          controlsBox.innerHTML = `
-            <strong>Styring</strong><br>
-            Ingen aktiv session akkurat nå.
-          `;
-          renderLease(null);
-
-          setStatus("Session avsluttet.", "ok");
-        } catch (err) {
-          const msg = (err && err.message) ? err.message : String(err);
-          setError(msg);
-          setStatus("End session feilet.", "err");
-          console.error(err);
-        }
-      });
+    function addChoice(label = "") {
+      const row = document.createElement("div"); row.className = "choice-row";
+      const input = document.createElement("input"); input.type = "text"; input.value = label; input.placeholder = "Svaralternativ";
+      input.setAttribute("aria-label", "Svaralternativ");
+      const remove = document.createElement("button"); remove.type = "button"; remove.className = "icon-button"; remove.textContent = "×"; remove.setAttribute("aria-label", "Fjern svaralternativ");
+      remove.addEventListener("click", () => { row.remove(); updatePreview(); });
+      input.addEventListener("input", updatePreview); row.append(input, remove); el("choiceEditor").append(row);
     }
+    function choicesFromEditor() {
+      return [...el("choiceEditor").querySelectorAll("input")].map((input, i) => ({id: `choice_${i+1}`, label: input.value.trim()})).filter(c => c.label);
+    }
+    function setMode(mode) {
+      editorMode = mode;
+      for (const button of el("modeTabs").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+      el("multiBox").hidden = mode !== "multi";
+      el("modeHint").textContent = ({multi:"", likert:"Deltakerne svarer med et tall fra 0 til 10.", open:"Deltakerne kan skrive inntil 1000 tegn.", wordcloud:"Deltakerne kan skrive inntil tre ord."})[mode] || "";
+      updatePreview();
+    }
+    function loadEditor() {
+      editorSession = activeSessionId;
+      const q = lastState && lastState.question || {};
+      el("qText").value = q.text || "";
+      el("choiceEditor").replaceChildren();
+      const choices = Array.isArray(q.choices) && q.choices.length ? q.choices : [{id:"yes",label:"Ja"},{id:"no",label:"Nei"}];
+      choices.forEach(c => addChoice(c.label || c.text || c.id));
+      setMode(["multi", "likert", "open", "wordcloud"].includes(lastState?.mode) ? lastState.mode : "multi");
+    }
+    function updatePreview() {
+      const frame = el("previewFrame");
+      frame.contentWindow?.postMessage({type:"stemmelokalet-preview", mode:editorMode, question:{text:el("qText").value, choices:choicesFromEditor()}}, location.origin);
+    }
+    el("previewFrame").addEventListener("load", updatePreview);
+    el("qText").addEventListener("input", updatePreview);
+    el("addChoiceBtn").addEventListener("click", () => { addChoice(); updatePreview(); });
+    el("modeTabs").addEventListener("click", e => { const button = e.target.closest("button[data-mode]"); if (button) setMode(button.dataset.mode); });
+    for (const [id, mobile] of [["mobilePreview",true],["desktopPreview",false]]) el(id).addEventListener("click", () => {
+      el("mobilePreview").setAttribute("aria-pressed", String(mobile)); el("desktopPreview").setAttribute("aria-pressed", String(!mobile));
+      el("previewFrame").classList.toggle("mobile-preview", mobile);
+    });
+    function renderControls() {
+      if (activeSessionId && lastState && editorSession !== activeSessionId) loadEditor();
+      if (!activeSessionId && editorSession !== null) loadEditor();
+      const shown = lastState && lastState.status === "results";
+      el("toggleResultsBtn").textContent = shown ? "Skjul resultater" : "Vis resultater";
+      el("toggleResultsBtn").setAttribute("aria-pressed", String(!!shown));
+      el("resultStatus").textContent = !lastState || !lastState.roundId ? "Ingen aktiv avstemning" : shown ? "Resultater synlige" : "Resultater skjult";
+      el("resultStatus").classList.toggle("is-active", !!shown);
+      el("liveQuestion").textContent = lastState?.question?.text || "—";
+      el("technicalState").textContent = lastState ? `Status: ${lastState.status}\nMode: ${lastState.mode}\nRoundId: ${lastState.roundId}` : "Ingen aktiv runde";
+      updateAgg(); updateTopButtons();
+    }
+    el("setQuestionBtn").addEventListener("click", async () => {
+      if (!teacherAllowed || !activeSessionId || !lastState || questionBusy || startBusy || toggleBusy) return;
+      const session = activeSessionId, generation = accessGeneration;
+      questionBusy = true; updateTopButtons();
+      try {
+        setError(""); const question = {}; const text = el("qText").value.trim(); if (text) question.text = text;
+        if (editorMode === "multi") {
+          const choices = choicesFromEditor(); if (choices.length < 2) throw new Error("Legg inn minst to svaralternativer.");
+          // Round IDs are new; generate stable unique choice IDs within this round.
+          question.choices = choices.map((c,i) => ({id:`choice_${i+1}`,label:c.label}));
+        }
+        await App.startQuestionLease(session, editorMode, question);
+        if (generation === accessGeneration && session === activeSessionId) setStatus("Ny avstemning startet.", "ok");
+      } catch (err) { if (generation === accessGeneration) setError(err.message || String(err)); }
+      finally { questionBusy = false; updateTopButtons(); }
+    });
+    el("toggleResultsBtn").addEventListener("click", toggleResultsShortcut);
+    el("copyLinkBtn").addEventListener("click", async () => { try { await copyToClipboard(buildUrl("innhenting.html", {joinCode:activeJoinCode})); setStatus("Deltakerlenke kopiert.", "ok"); } catch(e) { setError(e.message); } });
+    function qrBlob() { return new Promise((resolve,reject) => { const canvas = el("controlQr").querySelector("canvas"); if (!canvas) return reject(new Error("QR-kode mangler.")); const png = document.createElement("canvas"); const margin = 24; png.width = canvas.width + margin*2; png.height = canvas.height + margin*2; const ctx = png.getContext("2d"); ctx.fillStyle = "white"; ctx.fillRect(0,0,png.width,png.height); ctx.drawImage(canvas,margin,margin); png.toBlob(blob => blob ? resolve(blob) : reject(new Error("Kunne ikke lage PNG.")), "image/png"); }); }
+    el("copyQrBtn").addEventListener("click", async () => { try { if (!navigator.clipboard?.write || !window.ClipboardItem) throw new Error("Nettleseren støtter ikke kopiering av bilder. Bruk Last ned QR-kode."); await navigator.clipboard.write([new ClipboardItem({"image/png":qrBlob()})]); setStatus("QR-kode kopiert.","ok"); } catch(e) { setError(e.message); } });
+    el("downloadQrBtn").addEventListener("click", async () => { try { const url = URL.createObjectURL(await qrBlob()); const a = document.createElement("a"); a.href=url; a.download=`stemmelokalet-${activeJoinCode}.png`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); } catch(e) { setError(e.message); } });
 
     function startLeaseTicker() {
       if (leaseTicker) clearInterval(leaseTicker);
@@ -443,7 +398,7 @@
         },
         (err) => {
           if (!teacherAllowed || generation !== accessGeneration || activeSessionId !== sessionId) return;
-          setError("Kunne ikke lese state/live: " + (err && err.message ? err.message : String(err)));
+          setError("Kunne ikke lese aktiv økt: " + (err && err.message ? err.message : String(err)));
           setStatus("Kunne ikke lese state/live.", "err");
         }
       );
@@ -452,13 +407,14 @@
     }
 
     async function toggleResultsShortcut() {
-      if (!teacherAllowed || !activeSessionId || !lastState || toggleBusy) return;
+      if (!teacherAllowed || !activeSessionId || !lastState || !lastState.roundId || toggleBusy || startBusy || questionBusy) return;
 
       const sessionId = activeSessionId;
       const generation = accessGeneration;
       const stateBefore = lastState;
       const next = stateBefore.status === "results" ? "collect" : "results";
       toggleBusy = true;
+      updateTopButtons();
       const button = document.getElementById("toggleResultsBtn");
       if (button) button.disabled = true;
 
@@ -476,26 +432,22 @@
         setStatus("Kunne ikke endre resultatvisningen.", "err");
       } finally {
         toggleBusy = false;
-        const currentButton = document.getElementById("toggleResultsBtn");
-        if (currentButton) {
-          currentButton.disabled = !teacherAllowed || !activeSessionId || !lastState;
-          currentButton.textContent = lastState && lastState.status === "results" ? "Skjul resultater" : "Vis resultater";
-        }
+        renderControls();
       }
     }
 
     async function newRoundShortcut() {
-      if (!activeSessionId) return;
-
+      if (!activeSessionId || !lastState || !lastState.roundId || startBusy || questionBusy || toggleBusy) return;
+      questionBusy = true; updateTopButtons();
       try {
         setError("");
         const res = await App.resetRoundLease(activeSessionId);
-        setStatus("Ny runde startet: " + res.roundId, "ok");
+        setStatus("Ny runde startet.", "ok");
       } catch (err) {
         const msg = err && err.message ? err.message : String(err);
         setError(msg);
         setStatus("Ny runde feilet.", "err");
-      }
+      } finally { questionBusy = false; updateTopButtons(); }
     }
 
     function shouldIgnoreHotkeys(target) {
@@ -535,7 +487,7 @@
     copyJoinCodeBtn.addEventListener("click", async () => {
       try {
         await copyToClipboard(activeJoinCode);
-        setStatus("Joincode kopiert: " + activeJoinCode, "ok");
+        setStatus("Deltakerkode kopiert: " + activeJoinCode, "ok");
       } catch (e) {
         const msg = e && e.message ? e.message : String(e);
         setError(msg);
@@ -553,7 +505,7 @@
       retryAccessBtn.hidden = !user || !canRetry;
       for (const btn of [loginBtn, logoutBtn, switchBtn, retryAccessBtn]) btn.disabled = authBusy;
       sessionActions.hidden = !teacherAllowed;
-      controlsBox.hidden = !teacherAllowed;
+      el("dashboard").hidden = !teacherAllowed;
       techDetails.hidden = !teacherAllowed;
       updateTopButtons();
     }
@@ -568,7 +520,10 @@
       unsubscribeState = null;
       if (leaseTicker) clearInterval(leaseTicker);
       leaseTicker = null;
-      controlsBox.innerHTML = "";
+      stopAgg();
+      editorSession = null;
+      loadEditor();
+      renderControls();
       renderSessionBox();
       renderLease(null);
       setStatus("");
@@ -587,6 +542,7 @@
 
     async function loadTeacherSession(user, generation) {
       const access = accessGeneration;
+      sessionLoading = true; updateTopButtons();
       try {
         const info = await App.getActiveSessionInfo(user.uid);
         if (generation !== authGeneration || access !== accessGeneration || !teacherAllowed) return;
@@ -595,7 +551,7 @@
           activeJoinCode = info.activeJoinCode;
           renderSessionBox();
           attachStateListener(info.activeSessionId);
-          setStatus("Aktiv session lastet.", "ok");
+          setStatus("Aktiv økt lastet.", "ok");
         } else {
           renderSessionBox();
           renderControls();
@@ -607,7 +563,7 @@
         canRetry = true;
         renderAccount();
         console.error(err);
-      }
+      } finally { sessionLoading = false; updateTopButtons(); }
     }
 
     function watchTeacher(user) {
@@ -684,13 +640,24 @@
     retryAccessBtn.addEventListener("click", () => watchTeacher(App.auth.currentUser));
 
     startSessionBtn.addEventListener("click", async () => {
-      if (!teacherAllowed || startBusy) return;
+      if (!teacherAllowed || startBusy || sessionLoading || questionBusy || toggleBusy) return;
+      const ending = activeSessionId;
+      if (ending && !window.confirm("Avslutte økten? Deltakerkoden deaktiveres og svarene slettes.")) return;
       startBusy = true;
       const generation = accessGeneration;
       updateTopButtons();
       try {
         setError("");
         setStatus("");
+        if (ending) {
+          await App.endSession(ending);
+          if (!teacherAllowed || generation !== accessGeneration) return;
+          if (unsubscribeState) unsubscribeState(); unsubscribeState = null;
+          if (leaseTicker) clearInterval(leaseTicker); leaseTicker = null;
+          activeSessionId = null; activeJoinCode = null; lastState = null;
+          stopAgg(); renderSessionBox(); renderControls(); renderLease(null);
+          setStatus("Økt avsluttet.", "ok"); return;
+        }
         const res = await App.startOrReplaceSession();
         if (!teacherAllowed || generation !== accessGeneration) return;
         activeSessionId = res.sessionId;
@@ -698,19 +665,20 @@
         lastState = null;
         renderSessionBox();
         attachStateListener(res.sessionId);
-        setStatus("Ny session startet.", "ok");
+        setStatus("Ny økt startet.", "ok");
       } catch (err) {
         if (generation !== accessGeneration) return;
         setError(err.code === "permission-denied" ? "Du har ikke tilgang til denne handlingen." : (err.message || String(err)));
-        setStatus("Kunne ikke starte ny session.", "err");
+        setStatus("Kunne ikke endre økten.", "err");
         console.error(err);
       } finally { startBusy = false; updateTopButtons(); }
     });
 
     App.auth.onAuthStateChanged(watchTeacher);
 
+    loadEditor();
     renderSessionBox();
-    updateTopButtons();
+    renderControls();
   </script>
 </body>
 </html>

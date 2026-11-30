@@ -1,10 +1,10 @@
-# Skybar Pro – arkitektur
+# Stemmelokalet (skybar-pro) – arkitektur
 
-Oppdatert 24. november 2026.
+Oppdatert 30. november 2026.
 
 ## 1. Formål
 
-Skybar Pro er et nettbasert live-verktøy for undervisning: foreleseren styrer spørsmål, deltakerne svarer via mobil, og aggregerte resultater vises på plenumsskjerm. Multi (flervalg) er hovedmodus.
+Stemmelokalet er et nettbasert live-verktøy for undervisning: foreleseren styrer spørsmål, deltakerne svarer via mobil, og aggregerte resultater vises på plenumsskjerm. Multi (flervalg) er hovedmodus.
 
 ## 2. Prinsipper
 
@@ -15,7 +15,7 @@ Skybar Pro er et nettbasert live-verktøy for undervisning: foreleseren styrer s
 
 ## 3. Roller
 
-- `kontroll.html`: foreleser logger inn, starter og avslutter sesjon, velger modus og spørsmål, starter runder og styrer collect/results/reset.
+- `kontroll.html`: foreleser logger inn, starter og avslutter sesjon, velger modus og spørsmål, starter runder og styrer resultatvisning og nye runder.
 - `display.html`: viser spørsmål, QR-kode/join-kode, antall svar og aggregerte resultater; ingen kontrollfunksjoner.
 - `innhenting.html`: deltakere svarer via mobil; én stemme per clientId per runde.
 - `join.html`: alternativ inngang via manuell join-kode.
@@ -59,9 +59,9 @@ Display skal være rent og tydelig; kontrollpanelet funksjonelt; innhenting enke
 
 **Mål:** Stemmer og resultater skal kun beholdes så lenge de trengs for live-bruk. Ingen permanent historikk eller resultatarkiv.
 
-**Dagens status:** Avslutning og ny runde sletter ikke tidligere data. Automatisk sletting er ikke implementert. saveResults er metadata og styrer ikke sletting.
+**Dagens status:** Cloud Functions `onRoundChanged`, `onSessionEnded` og `cleanupInactiveSessions` rydder tidligere runder, avsluttede sesjoner og inaktive sesjoner (24 timer).
 
-**Plan:** Etabler sikker opprydding av utløpte runder, avsluttede sesjoner, tilhørende underliggende dokumenter og join-koder. Avklar oppbevaringstid før implementering. Bevar aktiv sesjon, vote-lock og reconnect; håndter forsinkede funksjonshendelser slik at slettede data ikke gjenopprettes.
+**Videreføring:** Bevar aktiv sesjon, vote-lock og reconnect; nye sesjonsdata må inkluderes i oppryddingen.
 
 ## 10. Drift
 
@@ -72,3 +72,11 @@ Firebase-prosjekt skybar-pro med Cloud Firestore, Authentication og Cloud Functi
 ## 11. Avgrensning
 
 Steg 7 er skrinlagt: ingen programbibliotek, lagring/gjenbruk av spørsmålssett, deling av opplegg, eksport eller resultathistorikk. Nye funksjoner krever konkret behov. Teknisk midlertidig lagring er fortsatt nødvendig for live-innsamling.
+
+## 12. Felles designsystem (D1–D3)
+
+- `app.css` er felles kilde til statisk styling for alle HTML-sider. Gjenbruk eksisterende variabler, paneler og knapperegler; nye verdier defineres sentralt, ikke i lokale style-blokker.
+- Layout bruker CSS Grid og responsive bruddpunkter. Kontrollknapper med skiftende tekst har fast geometri ved samme skjermbredde. Unngå layoutforskyvninger ved toggling og statusoppdatering.
+- Kontrollpanelet har tre hovedområder: økt/deling, spørsmålsredigering og avstemningsstatus. Start/avslutt økt er én knapp i toppmenyen; avslutning krever bekreftelse. Spørsmålsutkast beholdes ved status- og aggregatoppdateringer.
+- `participant-ui.js` er felles, sideeffektfri HTML-rendering for innhenting og forhåndsvisning. `preview.html` bruker samme CSS og renderer i en iframe med mobil-/PC-bredde; ingen Firebase-tilkobling eller stemmeinnsending.
+- Deltakerantall (presence) er ikke implementert i denne etappen. Registrerte svar leses fra eksisterende aggregat for aktiv runde; ikke tolk dette som antall tilkoblede klienter.
