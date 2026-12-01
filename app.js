@@ -13,6 +13,7 @@
   const PARTICIPANT_SESSION_KEY = "uv2_participant_session";
   const JOINCODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   const LEASE_TTL_MS = 60 * 1000;
+  const DEFAULT_QUESTION_TEXT = "Spørsmål 1";
 
   const ALLOWED_MODES = new Set(["multi", "likert", "open", "wordcloud"]);
   const ALLOWED_STATUSES = new Set(["idle", "collect", "results", "paused"]); // Grunnlov
@@ -100,6 +101,7 @@
   window.App = {
     db,
     auth,
+    defaultQuestionText: DEFAULT_QUESTION_TEXT,
 
     getClientId: function () {
       return getOrCreateClientId();
@@ -384,7 +386,7 @@
           status: "idle",
           mode: null,
           roundId: null,
-          question: null,
+          question: { text: DEFAULT_QUESTION_TEXT },
 
           controllerId: clientId,
           controllerTs: firebase.firestore.FieldValue.serverTimestamp(),

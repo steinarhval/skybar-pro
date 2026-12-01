@@ -14,6 +14,7 @@
       <div class="header-actions">
         <button id="loginBtn">Logg inn med Google</button>
         <span id="sessionActions" hidden><button id="startSessionBtn" class="session-button" disabled>Start ny økt</button></span>
+        <button id="adminBtn" hidden disabled title="Administrasjon kommer senere">Admin</button>
         <button id="switchBtn" hidden>Bytt konto</button><button id="logoutBtn" hidden>Logg ut</button>
         <button id="retryAccessBtn" hidden>Kontroller tilgang på nytt</button>
       </div>
@@ -43,17 +44,17 @@
           <div class="segments" id="modeTabs" role="group" aria-label="Spørsmålstype">
             <button type="button" data-mode="multi" aria-pressed="true">Flervalg</button><button type="button" data-mode="likert" aria-pressed="false">Skala</button><button type="button" data-mode="open" aria-pressed="false">Fritekst</button><button type="button" data-mode="wordcloud" aria-pressed="false">Ordsky</button>
           </div>
-          <label for="qText">Skriv spørsmål</label><textarea id="qText" class="inputArea" rows="2" placeholder="Skriv spørsmålet her …"></textarea>
+          <label for="qText">Tekst</label><textarea id="qText" class="inputArea" rows="2" placeholder="Skriv spørsmålet her …"></textarea>
           <div id="multiBox"><label>Svaralternativer</label><div id="choiceEditor" class="choice-editor"></div><button id="addChoiceBtn" type="button">+ Legg til alternativ</button></div>
           <p id="modeHint" class="small muted"></p>
           <button id="setQuestionBtn" class="primary-action">Start avstemning</button>
         </fieldset>
-        <p class="shortcut-note">Mellomrom: vis/skjul resultater</p>
       </section>
       <section class="panel poll-panel" aria-labelledby="pollHeading">
         <h2 id="pollHeading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 17V9M12 17V4M18 17v-6"/></svg>Avstemning</h2>
         <div class="response-line"><div class="response-count" id="responseCount" aria-live="polite">—</div><p>Registrerte svar</p></div>
         <button id="toggleResultsBtn" disabled>Vis resultater</button>
+        <p class="shortcut-note">Mellomrom: vis/skjul resultater</p>
         <div class="plenum-preview">
           <h3>Plenumsvisning <span class="small muted">· live</span></h3>
           <div class="plenum-viewport" id="plenumViewport">
@@ -326,7 +327,7 @@
     function loadEditor() {
       editorSession = activeSessionId;
       const q = lastState && lastState.question || {};
-      el("qText").value = q.text || "";
+      el("qText").value = q.text || App.defaultQuestionText;
       el("choiceEditor").replaceChildren();
       const choices = Array.isArray(q.choices) && q.choices.length ? q.choices : [{id:"yes",label:"Ja"},{id:"no",label:"Nei"}];
       choices.forEach(c => addChoice(c.label || c.text || c.id));
@@ -373,7 +374,8 @@
       const session = activeSessionId, generation = accessGeneration;
       questionBusy = true; updateTopButtons();
       try {
-        setError(""); const question = {}; const text = el("qText").value.trim(); if (text) question.text = text;
+        setError(""); const text = el("qText").value.trim() || App.defaultQuestionText; const question = {text};
+        el("qText").value = text;
         if (editorMode === "multi") {
           const choices = choicesFromEditor(); if (choices.length < 2) throw new Error("Legg inn minst to svaralternativer.");
           // Round IDs are new; generate stable unique choice IDs within this round.
@@ -518,6 +520,7 @@
       retryAccessBtn.hidden = !user || !canRetry;
       for (const btn of [loginBtn, logoutBtn, switchBtn, retryAccessBtn]) btn.disabled = authBusy;
       sessionActions.hidden = !teacherAllowed;
+      el("adminBtn").hidden = !teacherAllowed;
       el("dashboard").hidden = !teacherAllowed;
       techDetails.hidden = !teacherAllowed;
       updateTopButtons();
