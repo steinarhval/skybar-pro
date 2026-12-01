@@ -25,9 +25,8 @@
       <section class="panel session-panel" aria-labelledby="sessionHeading">
         <h2 id="sessionHeading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M15 15h3v3h3v3h-6z"/></svg>Aktiv økt</h2>
         <div class="session-status" id="sessionStatus">Ingen aktiv økt</div>
-        <p class="small muted">Tilkoblede deltakere: ikke tilgjengelig ennå</p>
-        <label>Deltakerkode</label><button id="copyJoinCodeBtn" class="join-code" title="Kopier deltakerkode" disabled>—</button>
         <div id="controlQr" class="control-qr" aria-label="QR-kode for deltakere">Ingen QR-kode</div>
+        <button id="copyJoinCodeBtn" class="join-code" title="Kopier deltakerkode" disabled>Kode: —</button>
         <div class="action-stack">
           <button id="copyLinkBtn" disabled>Kopier deltakerlenke</button>
           <button id="copyQrBtn" disabled>Kopier QR-kode</button>
@@ -44,24 +43,26 @@
           <div class="segments" id="modeTabs" role="group" aria-label="Spørsmålstype">
             <button type="button" data-mode="multi" aria-pressed="true">Flervalg</button><button type="button" data-mode="likert" aria-pressed="false">Skala</button><button type="button" data-mode="open" aria-pressed="false">Fritekst</button><button type="button" data-mode="wordcloud" aria-pressed="false">Ordsky</button>
           </div>
-          <label for="qText">Skriv spørsmål</label><textarea id="qText" class="inputArea" rows="3" placeholder="Skriv spørsmålet her …"></textarea>
+          <label for="qText">Skriv spørsmål</label><textarea id="qText" class="inputArea" rows="2" placeholder="Skriv spørsmålet her …"></textarea>
           <div id="multiBox"><label>Svaralternativer</label><div id="choiceEditor" class="choice-editor"></div><button id="addChoiceBtn" type="button">+ Legg til alternativ</button></div>
           <p id="modeHint" class="small muted"></p>
           <button id="setQuestionBtn" class="primary-action">Start avstemning</button>
         </fieldset>
-        <p class="shortcut-note">Mellomrom = vis/skjul resultater · N = ny runde</p>
+        <p class="shortcut-note">Mellomrom: vis/skjul resultater</p>
       </section>
       <section class="panel poll-panel" aria-labelledby="pollHeading">
-        <h2 id="pollHeading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 17V9M12 17V4M18 17v-6"/></svg>Pågående avstemning</h2>
-        <div class="response-count" id="responseCount" aria-live="polite">—</div><p>Registrerte svar</p>
-        <div class="result-status" id="resultStatus">Ingen aktiv avstemning</div>
+        <h2 id="pollHeading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 17V9M12 17V4M18 17v-6"/></svg>Avstemning</h2>
+        <div class="response-line"><div class="response-count" id="responseCount" aria-live="polite">—</div><p>Registrerte svar</p></div>
         <button id="toggleResultsBtn" disabled>Vis resultater</button>
-        <div class="current-question"><span class="small muted">Aktivt spørsmål</span><p id="liveQuestion"></p></div>
+        <div class="plenum-preview">
+          <h3>Plenumsvisning <span class="small muted">· live</span></h3>
+          <div class="plenum-viewport" id="plenumViewport">
+            <p id="plenumPlaceholder" class="plenum-placeholder">Start en økt for å se plenum.</p>
+            <iframe id="plenumFrame" class="plenum-frame" title="Levende visning av plenum" tabindex="-1" inert hidden></iframe>
+          </div>
+        </div>
       </section>
     </div>
-    <section class="panel preview-panel"><div class="panel-heading"><h2>Forhåndsvisning</h2><div class="segments preview-switch" role="group" aria-label="Visningsstørrelse"><button id="mobilePreview" aria-pressed="true">Mobil</button><button id="desktopPreview" aria-pressed="false">PC</button></div></div>
-      <div class="preview-stage"><div class="preview-description"><strong>Slik ser spørsmålet ut for deltakerne</strong><p>Oppdateres mens du skriver. Ingen svar registreres.</p></div><div class="preview-viewport"><iframe id="previewFrame" class="preview-frame mobile-preview" title="Forhåndsvisning av deltakersiden" src="preview.html" sandbox="allow-scripts allow-same-origin"></iframe></div></div>
-    </section>
   </main>
   <details id="techDetails" hidden><summary>Teknisk informasjon</summary><div id="sessionBox" class="mt20"></div><div id="leaseBox" class="mt20"></div><div id="userBox" class="mt20"></div><pre id="technicalState" class="pre"></pre></details>
 
@@ -273,7 +274,8 @@
     function renderSessionBox() {
       el("sessionStatus").textContent = activeSessionId ? "● Økt aktiv" : "Ingen aktiv økt";
       el("sessionStatus").classList.toggle("is-active", !!activeSessionId);
-      copyJoinCodeBtn.textContent = activeJoinCode || "—";
+      copyJoinCodeBtn.textContent = `Kode: ${activeJoinCode || "—"} ⧉`;
+      syncPlenum();
       renderQr();
       if (!activeSessionId) {
         sessionBox.innerHTML = `
@@ -309,8 +311,8 @@
       const input = document.createElement("input"); input.type = "text"; input.value = label; input.placeholder = "Svaralternativ";
       input.setAttribute("aria-label", "Svaralternativ");
       const remove = document.createElement("button"); remove.type = "button"; remove.className = "icon-button"; remove.textContent = "×"; remove.setAttribute("aria-label", "Fjern svaralternativ");
-      remove.addEventListener("click", () => { row.remove(); updatePreview(); });
-      input.addEventListener("input", updatePreview); row.append(input, remove); el("choiceEditor").append(row);
+      remove.addEventListener("click", () => { row.remove(); });
+      row.append(input, remove); el("choiceEditor").append(row);
     }
     function choicesFromEditor() {
       return [...el("choiceEditor").querySelectorAll("input")].map((input, i) => ({id: `choice_${i+1}`, label: input.value.trim()})).filter(c => c.label);
@@ -320,7 +322,6 @@
       for (const button of el("modeTabs").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
       el("multiBox").hidden = mode !== "multi";
       el("modeHint").textContent = ({multi:"", likert:"Deltakerne svarer med et tall fra 0 til 10.", open:"Deltakerne kan skrive inntil 1000 tegn.", wordcloud:"Deltakerne kan skrive inntil tre ord."})[mode] || "";
-      updatePreview();
     }
     function loadEditor() {
       editorSession = activeSessionId;
@@ -331,27 +332,39 @@
       choices.forEach(c => addChoice(c.label || c.text || c.id));
       setMode(["multi", "likert", "open", "wordcloud"].includes(lastState?.mode) ? lastState.mode : "multi");
     }
-    function updatePreview() {
-      const frame = el("previewFrame");
-      frame.contentWindow?.postMessage({type:"stemmelokalet-preview", mode:editorMode, question:{text:el("qText").value, choices:choicesFromEditor()}}, location.origin);
+    // Use the real display page at a fixed virtual projector size.
+    // Change its URL only when the session changes, never on vote updates.
+    let plenumUrl = null;
+    function syncPlenum() {
+      const frame = el("plenumFrame");
+      const url = teacherAllowed && activeSessionId && activeJoinCode
+        ? buildUrl("display.html", {joinCode: activeJoinCode}) : null;
+      if (url !== plenumUrl) {
+        plenumUrl = url;
+        if (url) frame.src = url;
+        else frame.removeAttribute("src");
+      }
+      frame.hidden = !url;
+      el("plenumPlaceholder").hidden = !!url;
+      scalePlenum();
     }
-    el("previewFrame").addEventListener("load", updatePreview);
-    el("qText").addEventListener("input", updatePreview);
-    el("addChoiceBtn").addEventListener("click", () => { addChoice(); updatePreview(); });
-    el("modeTabs").addEventListener("click", e => { const button = e.target.closest("button[data-mode]"); if (button) setMode(button.dataset.mode); });
-    for (const [id, mobile] of [["mobilePreview",true],["desktopPreview",false]]) el(id).addEventListener("click", () => {
-      el("mobilePreview").setAttribute("aria-pressed", String(mobile)); el("desktopPreview").setAttribute("aria-pressed", String(!mobile));
-      el("previewFrame").classList.toggle("mobile-preview", mobile);
+    function scalePlenum() {
+      const viewport = el("plenumViewport");
+      const width = parseFloat(getComputedStyle(viewport).getPropertyValue("--plenum-width"));
+      if (width > 0) viewport.style.setProperty("--plenum-scale", String(viewport.clientWidth / width));
+    }
+    new ResizeObserver(scalePlenum).observe(el("plenumViewport"));
+    el("addChoiceBtn").addEventListener("click", () => {
+      addChoice();
+      el("choiceEditor").lastElementChild.querySelector("input").focus();
     });
+    el("modeTabs").addEventListener("click", e => { const button = e.target.closest("button[data-mode]"); if (button) setMode(button.dataset.mode); });
     function renderControls() {
       if (activeSessionId && lastState && editorSession !== activeSessionId) loadEditor();
       if (!activeSessionId && editorSession !== null) loadEditor();
       const shown = lastState && lastState.status === "results";
       el("toggleResultsBtn").textContent = shown ? "Skjul resultater" : "Vis resultater";
       el("toggleResultsBtn").setAttribute("aria-pressed", String(!!shown));
-      el("resultStatus").textContent = !lastState || !lastState.roundId ? "Ingen aktiv avstemning" : shown ? "Resultater synlige" : "Resultater skjult";
-      el("resultStatus").classList.toggle("is-active", !!shown);
-      el("liveQuestion").textContent = lastState?.question?.text || "—";
       el("technicalState").textContent = lastState ? `Status: ${lastState.status}\nMode: ${lastState.mode}\nRoundId: ${lastState.roundId}` : "Ingen aktiv runde";
       updateAgg(); updateTopButtons();
     }
